@@ -1,8 +1,11 @@
 //! Which formats convert into which, and dispatching to the right engine.
 
+mod audio;
+pub mod ffmpeg;
 mod images;
 pub mod office;
 mod pdf;
+mod process;
 mod sheets;
 
 use std::path::{Path, PathBuf};
@@ -47,6 +50,8 @@ pub fn ext_of(path: &Path) -> String {
         "jpeg" | "jpe" | "jfif" => "jpg".into(),
         "tif" => "tiff".into(),
         "htm" => "html".into(),
+        "oga" => "ogg".into(),
+        "aif" => "aiff".into(),
         _ => e,
     }
 }
@@ -79,6 +84,24 @@ pub fn describe(ext: &str) -> &'static str {
         "ico" => "Windows icon",
         "tga" => "Targa image",
         "qoi" => "QOI image",
+        "mp3" => "MP3 audio",
+        "wav" => "WAV audio",
+        "flac" => "FLAC lossless audio",
+        "ogg" => "Ogg Vorbis audio",
+        "m4a" => "AAC audio (M4A)",
+        "aac" => "AAC audio",
+        "opus" => "Opus audio",
+        "aiff" => "AIFF audio",
+        "wma" => "Windows Media audio",
+        "ape" => "Monkey's Audio",
+        "wv" => "WavPack audio",
+        "ac3" => "Dolby Digital audio",
+        "amr" => "AMR voice recording",
+        "mp4" | "m4v" => "MP4 video",
+        "mov" => "QuickTime video",
+        "webm" => "WebM video",
+        "mkv" => "Matroska video",
+        "avi" => "AVI video",
         _ => "File",
     }
 }
@@ -86,12 +109,22 @@ pub fn describe(ext: &str) -> &'static str {
 const IMAGE_IN: &[&str] = &["png", "jpg", "webp", "gif", "bmp", "tiff", "ico", "tga", "qoi"];
 const IMAGE_OUT: &[&str] = &["png", "jpg", "pdf", "webp", "ico", "gif", "bmp", "tiff"];
 
+/// Audio the built-in decoder reads (videos: their audio track).
+const AUDIO_IN: &[&str] = &["mp3", "wav", "flac", "ogg", "m4a", "aac", "aiff", "mp4", "m4v", "mov"];
+/// Audio and video only FFmpeg reads.
+const FFMPEG_IN: &[&str] = &["wma", "opus", "webm", "mkv", "avi", "ape", "wv", "ac3", "amr"];
+/// Formats on the audio ring, in order. The last two need FFmpeg.
+const AUDIO_OUT: &[&str] = &["mp3", "wav", "flac", "m4a", "ogg", "opus"];
+const AUDIO_NATIVE_OUT: &[&str] = &["mp3", "wav", "flac", "ogg"];
+
 const DOC_IN: &[&str] = &["docx", "doc", "odt", "rtf", "txt", "html"];
 const SHEET_BOOK_IN: &[&str] = &["xlsx", "xlsm", "xls", "ods"];
 const SLIDES_IN: &[&str] = &["pptx", "ppt", "odp"];
 
 enum Engine {
     Image,
+    Audio,
+    Ffmpeg,
     Sheet,
     Office(office::Kind),
 }
@@ -108,6 +141,18 @@ fn routes(ext: &str) -> Vec<(&'static str, Engine)> {
             if *t != e {
                 r.push((t, Engine::Image));
             }
+        }
+        return r;
+    }
+
+    if AUDIO_IN.contains(&e) || FFMPEG_IN.contains(&e) {
+        let native_in = AUDIO_IN.contains(&e);
+        for t in AUDIO_OUT {
+            if *t == e {
+                continue;
+            }
+            let engine = if native_in && AUDIO_NATIVE_OUT.contains(t) { Engine::Audio } else { Engine::Ffmpeg };
+            r.push((t, engine));
         }
         return r;
     }
@@ -167,11 +212,19 @@ pub fn source_info(path: &Path) -> SourceInfo {
     let caps = office::caps();
     let mut targets = Vec::new();
     let mut needs_office = false;
+    let mut needs_ffmpeg = false;
 
     for (t, engine) in routes(&ext) {
         let engine_name = match engine {
             Engine::Image => Some("Built-in".to_string()),
             Engine::Sheet => Some("Built-in".to_string()),
+            Engine::Audio => Some("Built-in".to_string()),
+            Engine::Ffmpeg => {
+                if ffmpeg::find().is_none() {
+                    needs_ffmpeg = true;
+                }
+                ffmpeg::find().map(|_| "FFmpeg".to_string())
+            }
             Engine::Office(kind) => {
                 let name = caps.engine_name(kind);
                 if name.is_none() {
@@ -192,6 +245,8 @@ pub fn source_info(path: &Path) -> SourceInfo {
 
     let note = if ext.is_empty() {
         Some("This file has no extension".into())
+    } else if targets.is_empty() && needs_ffmpeg {
+        Some("Needs FFmpeg to be installed".into())
     } else if targets.is_empty() && needs_office {
         Some("Needs Microsoft Office or LibreOffice".into())
     } else if targets.is_empty() {
@@ -228,6 +283,23 @@ pub fn convert(input: &Path, target: &str) -> Result<Vec<PathBuf>, String> {
             Ok(vec![out])
         }
         Engine::Sheet => sheets::convert(input, &ext, target),
+        Engine::Audio => {
+            let out = unique_output(input, target, None);
+            match audio::convert(input, &out, target) {
+                Ok(()) => Ok(vec![out]),
+                // e.g. an MP4 whose audio isn't AAC: let FFmpeg try.
+                Err(e) if ffmpeg::find().is_some() => {
+                    ffmpeg::convert(input, &out, target).map_err(|_| e)?;
+                    Ok(vec![out])
+                }
+                Err(e) => Err(e),
+            }
+        }
+        Engine::Ffmpeg => {
+            let out = unique_output(input, target, None);
+            ffmpeg::convert(input, &out, target)?;
+            Ok(vec![out])
+        }
         Engine::Office(kind) => {
             let out = unique_output(input, target, None);
             office::convert(kind, input, &out, target)?;
@@ -269,7 +341,7 @@ mod tests {
 
     #[test]
     fn routes_never_offer_same_format() {
-        for ext in IMAGE_IN.iter().chain(DOC_IN).chain(SHEET_BOOK_IN).chain(SLIDES_IN) {
+        for ext in IMAGE_IN.iter().chain(AUDIO_IN).chain(FFMPEG_IN).chain(DOC_IN).chain(SHEET_BOOK_IN).chain(SLIDES_IN) {
             for (t, _) in routes(ext) {
                 assert_ne!(*ext, t);
             }
@@ -280,5 +352,32 @@ mod tests {
     fn aliases() {
         assert_eq!(ext_of(Path::new("a/B.JPEG")), "jpg");
         assert_eq!(ext_of(Path::new("x.tif")), "tiff");
+    }
+}
+
+/// Real-file check, run by hand:
+/// `CONVILE_SAMPLES=/path/to/dir cargo test samples -- --ignored --nocapture`
+/// Converts every file in the folder to every format the ring would offer.
+#[cfg(test)]
+mod sample_files {
+    #[test]
+    #[ignore]
+    fn samples() {
+        let dir = std::path::PathBuf::from(std::env::var("CONVILE_SAMPLES").unwrap());
+        let mut failed = 0;
+        for entry in std::fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            let info = super::source_info(&path);
+            for t in info.targets {
+                match super::convert(&path, &t.id) {
+                    Ok(outs) => eprintln!("ok   {} -> {} ({})", path.display(), outs[0].display(), t.engine),
+                    Err(e) => {
+                        failed += 1;
+                        eprintln!("FAIL {} -> {}: {e}", path.display(), t.id)
+                    }
+                }
+            }
+        }
+        assert_eq!(failed, 0);
     }
 }

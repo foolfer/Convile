@@ -27,6 +27,9 @@ const COLORS = {
   pptx: "#FF7043", ppt: "#FF7043", odp: "#FF9A6B",
   png: "#A78BFA", jpg: "#F59E0B", webp: "#EC4899", gif: "#22D3EE", bmp: "#94A3B8",
   tiff: "#818CF8", ico: "#FACC15", tga: "#94A3B8", qoi: "#94A3B8",
+  mp3: "#FF5C8A", wav: "#38BDF8", flac: "#34D399", ogg: "#C084FC", m4a: "#FB923C", opus: "#E879F9",
+  aac: "#FB923C", aiff: "#60A5FA", wma: "#94A3B8", ape: "#94A3B8", wv: "#94A3B8", ac3: "#94A3B8", amr: "#94A3B8",
+  mp4: "#F43F5E", m4v: "#F43F5E", mov: "#A3A3A3", webm: "#4ADE80", mkv: "#818CF8", avi: "#94A3B8",
 };
 const color = (ext) => COLORS[ext] || "#7D869A";
 
@@ -38,6 +41,8 @@ const GLYPHS = {
   slides: "M3 5h18v11H3z M12 16v4 M8 20h8",
   data: "M9 4c-2 0-3 1-3 3v3c0 1-1 2-2 2 1 0 2 1 2 2v3c0 2 1 3 3 3 M15 4c2 0 3 1 3 3v3c0 1 1 2 2 2-1 0-2 1-2 2v3c0 2-1 3-3 3",
   text: "M5 6h14 M5 10h14 M5 14h14 M5 18h9",
+  audio: "M3 12h2 M7 8v8 M11 4v16 M15 7v10 M19 10v4",
+  video: "M3 6h13v12H3z M16 10l5-3v10l-5-3",
   file: "M7 3h7l5 5v13H7z M14 3v5h5",
 };
 const KIND = {
@@ -47,6 +52,9 @@ const KIND = {
   pptx: "slides", ppt: "slides", odp: "slides",
   png: "image", jpg: "image", webp: "image", gif: "image", bmp: "image", tiff: "image",
   ico: "image", tga: "image", qoi: "image",
+  mp3: "audio", wav: "audio", flac: "audio", ogg: "audio", m4a: "audio", opus: "audio", aac: "audio",
+  aiff: "audio", wma: "audio", ape: "audio", wv: "audio", ac3: "audio", amr: "audio",
+  mp4: "video", m4v: "video", mov: "video", webm: "video", mkv: "video", avi: "video",
 };
 const glyph = (ext) => GLYPHS[KIND[ext]] || GLYPHS.file;
 

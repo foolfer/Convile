@@ -26,8 +26,13 @@ Clicks that start at the screen edge, such as on a scrollbar, never open the pan
 | DOCX, DOC, ODT, RTF, TXT, HTML | PDF, DOCX, ODT, RTF, TXT* | Word or LibreOffice |
 | PDF | DOCX, TXT* | Word or LibreOffice |
 | PPTX, PPT, ODP | PDF, PPTX* | PowerPoint or LibreOffice |
+| MP3, WAV, FLAC, OGG, M4A, AAC, AIFF | MP3, WAV, FLAC, OGG, M4A†, OPUS† | built in |
+| MP4, M4V, MOV (audio track) | MP3, WAV, FLAC, OGG, M4A†, OPUS† | built in |
+| WMA, OPUS, WEBM, MKV, AVI, APE, WV, AC3, AMR | MP3, WAV, FLAC, OGG, M4A, OPUS | FFmpeg† |
 
 \* These formats appear on the ring only if **Microsoft Office** or **LibreOffice** is installed. Convile uses Office when it is installed, because its PDF → Word conversion is much better.
+
+† These need **FFmpeg**. Convile finds it on `PATH` or next to `Convile.exe`, or where winget, Chocolatey or Scoop put it. The quickest way to install it is `winget install Gyan.FFmpeg`.
 
 Details:
 
@@ -37,6 +42,14 @@ Details:
 - CSV files can be UTF-8, UTF-16, or the Windows "ANSI" code page that Excel uses. Semicolon-separated CSV is detected automatically, with comma decimals (`3,14`).
 - Values such as `00123` or 16-digit card numbers stay text and are not turned into numbers.
 - Workbooks with several sheets become one CSV per sheet.
+- Audio settings:
+  - MP3: 256 kbps (128 kbps for mono)
+  - OGG: Vorbis quality 6
+  - M4A: AAC at 256 kbps
+  - Opus: 160 kbps
+  - FLAC and WAV keep 24-bit depth from 24-bit sources
+- Title, artist, album, year, genre, track number and cover art carry over to MP3, OGG and FLAC.
+- Surround audio is folded to stereo for MP3 and OGG.
 
 ## Install
 
@@ -78,6 +91,8 @@ src-tauri/
   src/convert/
     mod.rs            which format converts to which; output naming
     images.rs         image conversions (image crate)
+    audio.rs          audio decoding (Symphonia), MP3/OGG/FLAC/WAV encoding
+    ffmpeg.rs         optional FFmpeg engine (M4A, Opus, WMA, video)
     pdf.rs            minimal PDF writer for image → PDF
     sheets.rs         CSV / TSV / JSON / XLSX / XLS / ODS
     office.rs         Word / Excel / PowerPoint (COM) and LibreOffice
@@ -86,7 +101,7 @@ src-tauri/
 ## Ideas for later
 
 - OCR for scanned PDFs (Tesseract)
-- Audio and video formats (FFmpeg)
+- Video → video (MP4, WebM, GIF)
 - PDF pages → images, merging PDFs
 - HEIC photos (via Windows' own image codecs)
 - A settings window: output folder, which edge to use, ring size

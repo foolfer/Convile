@@ -173,6 +173,7 @@ pub fn run() {
             // Looking up Office in the registry takes a moment; do it now.
             std::thread::spawn(|| {
                 convert::office::caps();
+                convert::ffmpeg::find();
             });
             build_tray(app)?;
             edge::start_watcher(app.handle().clone());
