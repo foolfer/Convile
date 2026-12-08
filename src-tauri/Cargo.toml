@@ -1,0 +1,45 @@
+[package]
+name = "convile"
+version = "0.1.0"
+description = "Drag a file to the edge of the screen, drop it on a format, done."
+edition = "2021"
+publish = false
+
+[lib]
+name = "convile_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-autostart = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+image = "0.25"
+calamine = { version = "0.40", features = ["chrono"] }
+rust_xlsxwriter = "0.105"
+csv = "1"
+chrono = { version = "0.4", default-features = false, features = ["alloc"] }
+base64 = "0.22"
+tauri-plugin-single-instance = "2"
+encoding_rs = "0.8"
+tempfile = "3"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+  "Win32_Foundation",
+  "Win32_Globalization",
+  "Win32_Graphics_Gdi",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Input_KeyboardAndMouse",
+] }
+winreg = "0.52"
+codepage = "0.1"
+
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = 3
+strip = true

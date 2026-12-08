@@ -1,0 +1,512 @@
+:root {
+  --bg: #12141d;
+  --bg-2: #1a1d29;
+  --line: rgba(255, 255, 255, 0.08);
+  --text: #eef1f8;
+  --muted: #8f97ab;
+  --ok: #22c55e;
+  --bad: #f2545b;
+  --spring: cubic-bezier(0.22, 1.32, 0.36, 1);
+  --ease: cubic-bezier(0.22, 0.8, 0.26, 1);
+  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
+  cursor: default;
+}
+
+/* ------------------------------------------------------------ edge light */
+
+#edge {
+  position: fixed;
+  right: 0;
+  width: 4px;
+  height: 460px;
+  top: calc(var(--cy, 50vh) - 230px);
+  border-radius: 4px 0 0 4px;
+  background: linear-gradient(180deg, transparent, #7aa2ff 30%, #b38bff 70%, transparent);
+  box-shadow: 0 0 22px 4px rgba(122, 162, 255, 0.45);
+  opacity: 0;
+  transform: scaleY(0.3);
+  transition: opacity 0.25s var(--ease), transform 0.4s var(--ease);
+  pointer-events: none;
+}
+
+body.mode-ring #edge {
+  opacity: 1;
+  transform: scaleY(1);
+}
+
+/* ------------------------------------------------------------ ring */
+
+#stage {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ring {
+  position: absolute;
+  left: calc(var(--cx) * 1px);
+  top: calc(var(--cy) * 1px);
+  width: 0;
+  height: 0;
+  animation: ring-in 0.42s var(--spring) both;
+}
+
+.ring.closing {
+  animation: ring-out 0.2s var(--ease) both;
+}
+
+@keyframes ring-in {
+  from {
+    opacity: 0;
+    transform: scale(0.62) rotate(-14deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ring-out {
+  to {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+}
+
+.ring svg {
+  position: absolute;
+  overflow: visible;
+}
+
+.ring .shade {
+  fill: url(#shade);
+}
+
+.ring .plate {
+  fill: url(#plate);
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.slice {
+  transition: transform 0.22s var(--spring), opacity 0.25s var(--ease);
+}
+
+.slice .in {
+  animation: slice-in 0.5s var(--spring) both;
+  animation-delay: calc(var(--i) * 32ms + 60ms);
+}
+
+@keyframes slice-in {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+.slice path {
+  fill: var(--c);
+  fill-opacity: 0.13;
+  stroke: var(--c);
+  stroke-opacity: 0.35;
+  stroke-width: 1;
+  transition: fill-opacity 0.18s var(--ease), stroke-opacity 0.18s;
+}
+
+.slice .glyph {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 0.18s;
+}
+
+.slice text {
+  fill: var(--text);
+  font-size: 13.5px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  transition: fill 0.18s;
+}
+
+.slice.hot {
+  transform: translate(var(--dx), var(--dy));
+}
+
+.slice.hot path {
+  fill-opacity: 0.95;
+  stroke-opacity: 1;
+  filter: drop-shadow(0 0 14px var(--c));
+}
+
+.slice.hot .glyph {
+  stroke: #fff;
+}
+
+.slice.hot text {
+  fill: #fff;
+}
+
+.ring.busy .slice:not(.hot) {
+  opacity: 0.18;
+}
+
+/* The hub in the middle of the ring */
+
+.hub {
+  position: absolute;
+  width: 136px;
+  height: 136px;
+  left: -68px;
+  top: -68px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 14px;
+}
+
+.hub .face {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  animation: face-in 0.25s var(--ease) both;
+}
+
+@keyframes face-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+}
+
+.chip {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 3px 8px;
+  border-radius: 6px;
+  color: #fff;
+  background: var(--c, #5b6478);
+  box-shadow: 0 4px 14px -4px var(--c, #000);
+}
+
+.hub .name {
+  font-size: 12px;
+  color: var(--text);
+  max-width: 108px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hub .sub {
+  font-size: 11px;
+  color: var(--muted);
+  max-width: 112px;
+  line-height: 1.3;
+}
+
+.hub .big {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--c);
+  line-height: 1.05;
+}
+
+.hub .arrow {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1;
+}
+
+/* Converting: a spinning arc around the hub */
+
+.spin {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 90 330;
+  transform-origin: 0 0;
+  animation: spin 0.9s linear infinite;
+  filter: drop-shadow(0 0 6px var(--c));
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.mark {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--ok);
+  box-shadow: 0 0 30px -4px var(--ok);
+  animation: pop 0.45s var(--spring) both;
+}
+
+.mark.bad {
+  background: var(--bad);
+  box-shadow: 0 0 30px -4px var(--bad);
+}
+
+.mark svg path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  animation: draw 0.35s 0.12s var(--ease) forwards;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ------------------------------------------------------------ toast */
+
+#toast {
+  position: fixed;
+  inset: 12px 14px 12px 12px;
+  display: none;
+}
+
+body.mode-toast #toast {
+  display: block;
+}
+
+.card {
+  height: 100%;
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--bg-2), var(--bg));
+  border: 1px solid var(--line);
+  box-shadow:
+    0 18px 40px -12px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(0, 0, 0, 0.35);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
+  padding: 16px 14px 16px 16px;
+  position: relative;
+  overflow: hidden;
+  animation: card-in 0.45s var(--spring) both;
+}
+
+.card.leaving {
+  animation: card-out 0.22s var(--ease) both;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateX(60px) scale(0.96);
+  }
+}
+
+@keyframes card-out {
+  to {
+    opacity: 0;
+    transform: translateX(50px);
+  }
+}
+
+.tile {
+  width: 52px;
+  height: 52px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--c) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  position: relative;
+}
+
+.tile svg {
+  width: 26px;
+  height: 26px;
+}
+
+.tile .glyph {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tile .badge {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--ok);
+  border: 2px solid var(--bg);
+  animation: pop 0.45s 0.2s var(--spring) both;
+}
+
+.tile .badge.bad {
+  background: var(--bad);
+}
+
+.tile .badge svg {
+  width: 12px;
+  height: 12px;
+}
+
+.tile .badge path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.body {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 3px;
+}
+
+.title {
+  font-size: 14.5px;
+  font-weight: 650;
+}
+
+.detail {
+  font-size: 12.5px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail.wrap {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.35;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 9px;
+}
+
+button {
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+
+button:hover {
+  background: rgba(255, 255, 255, 0.13);
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+button.primary {
+  background: #4a6cff;
+  border-color: transparent;
+}
+
+button.primary:hover {
+  background: #5b7bff;
+}
+
+.close {
+  align-self: start;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  border-radius: 7px;
+}
+
+.timer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 100%;
+  background: var(--c);
+  opacity: 0.7;
+  transform-origin: left;
+  animation: timer linear forwards;
+}
+
+.card:hover .timer {
+  animation-play-state: paused;
+}
+
+@keyframes timer {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
+  .timer {
+    animation-duration: var(--life) !important;
+  }
+}
