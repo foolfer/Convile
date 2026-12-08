@@ -1,6 +1,7 @@
 //! Which formats convert into which, and dispatching to the right engine.
 
 mod audio;
+pub mod docx;
 pub mod ffmpeg;
 mod images;
 pub mod office;
@@ -122,6 +123,8 @@ const SHEET_BOOK_IN: &[&str] = &["xlsx", "xlsm", "xls", "ods"];
 const SLIDES_IN: &[&str] = &["pptx", "ppt", "odp"];
 
 enum Engine {
+    /// DOCX → PDF: Microsoft Word if installed, else the built-in engine.
+    Docx,
     Image,
     Audio,
     Ffmpeg,
@@ -187,9 +190,11 @@ fn routes(ext: &str) -> Vec<(&'static str, Engine)> {
         }
         _ if DOC_IN.contains(&e) => {
             for t in ["pdf", "docx", "odt", "rtf", "txt"] {
-                if t != e {
-                    r.push((t, Engine::Office(Document)));
+                if t == e {
+                    continue;
                 }
+                let engine = if e == "docx" && t == "pdf" { Engine::Docx } else { Engine::Office(Document) };
+                r.push((t, engine));
             }
         }
         _ if SLIDES_IN.contains(&e) => {
@@ -217,6 +222,7 @@ pub fn source_info(path: &Path) -> SourceInfo {
     for (t, engine) in routes(&ext) {
         let engine_name = match engine {
             Engine::Image => Some("Built-in".to_string()),
+            Engine::Docx => Some(if caps.word { "Microsoft Word" } else { "Built-in" }.to_string()),
             Engine::Sheet => Some("Built-in".to_string()),
             Engine::Audio => Some("Built-in".to_string()),
             Engine::Ffmpeg => {
@@ -277,6 +283,15 @@ pub fn convert(input: &Path, target: &str) -> Result<Vec<PathBuf>, String> {
         .ok_or_else(|| format!("Can't convert {} to {}", label(&ext), label(target)))?;
 
     match engine {
+        Engine::Docx => {
+            let out = unique_output(input, target, None);
+            if office::caps().word {
+                office::convert(office::Kind::Document, input, &out, target)?;
+            } else {
+                docx::to_pdf(input, &out)?;
+            }
+            Ok(vec![out])
+        }
         Engine::Image => {
             let out = unique_output(input, target, None);
             images::convert(input, &out, target)?;

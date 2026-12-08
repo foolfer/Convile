@@ -23,6 +23,7 @@ Clicks that start at the screen edge, such as on a scrollbar, never open the pan
 | TSV | XLSX, CSV, JSON | built in |
 | JSON (list of rows) | XLSX, CSV | built in |
 | XLSX, XLSM, XLS, ODS | CSV, JSON, XLSX, PDF* | built in (PDF via office) |
+| DOCX | PDF | built in (Word if installed) |
 | DOCX, DOC, ODT, RTF, TXT, HTML | PDF, DOCX, ODT, RTF, TXT* | Word or LibreOffice |
 | PDF | DOCX, TXT* | Word or LibreOffice |
 | PPTX, PPT, ODP | PDF, PPTX* | PowerPoint or LibreOffice |
@@ -31,6 +32,8 @@ Clicks that start at the screen edge, such as on a scrollbar, never open the pan
 | WMA, OPUS, WEBM, MKV, AVI, APE, WV, AC3, AMR | MP3, WAV, FLAC, OGG, M4A, OPUS | FFmpeg† |
 
 \* These formats appear on the ring only if **Microsoft Office** or **LibreOffice** is installed. Convile uses Office when it is installed, because its PDF → Word conversion is much better.
+
+DOCX → PDF works without any office suite: Convile reads the document itself (styles, lists, tables, images, headers and footers, footnotes, page numbers) and typesets it with the embedded [Typst](https://typst.app) engine, using the fonts installed on the PC. When Word is installed, Convile lets Word do it instead, for a pixel-perfect result.
 
 † These need **FFmpeg**. Convile finds it on `PATH` or next to `Convile.exe`, or where winget, Chocolatey or Scoop put it. The quickest way to install it is `winget install Gyan.FFmpeg`.
 
@@ -96,6 +99,7 @@ src-tauri/
     pdf.rs            minimal PDF writer for image → PDF
     sheets.rs         CSV / TSV / JSON / XLSX / XLS / ODS
     office.rs         Word / Excel / PowerPoint (COM) and LibreOffice
+    docx/             built-in DOCX → PDF: reader, Word layout model, Typst writer
 ```
 
 ## Ideas for later

@@ -174,6 +174,7 @@ pub fn run() {
             std::thread::spawn(|| {
                 convert::office::caps();
                 convert::ffmpeg::find();
+                convert::docx::fonts();
             });
             build_tray(app)?;
             edge::start_watcher(app.handle().clone());
